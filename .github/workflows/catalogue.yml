@@ -1,0 +1,36 @@
+name: Publier le catalogue public
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '24 */2 * * *'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - name: Copier uniquement le site public
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --quiet --depth=1 --branch main --no-tags https://github.com/leslivresmavie78/bibliotheque-des-breviaires.git source-public
+          mkdir site-public
+          git -C source-public archive HEAD dist | tar -xf - --strip-components=1 -C site-public
+          test -s site-public/index.html
+          test -s site-public/catalogue.csv
+          test -s site-public/actualites.json
+          if find site-public -type l | grep -q .; then exit 1; fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site-public
+      - uses: actions/deploy-pages@v4
