@@ -29,6 +29,16 @@ jobs:
           test -s site-public/catalogue.csv
           test -s site-public/actualites.json
           if find site-public -type l | grep -q .; then exit 1; fi
+      - name: Restaurer les couvertures validées
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Never run unpinned code from the source repository.
+          test -z "$(find source-public -path 'source-public/.git' -prune -o -type l -print -quit)"
+          echo '96d70bb578492f829345292c314db9e61aaea685da28f49f7db74e2da1e022c9  source-public/scripts/build_covers.py' | sha256sum --check --strict
+          python3 -I source-public/scripts/build_covers.py
+          test -d source-public/dist/book-covers
+          mv source-public/dist/book-covers site-public/book-covers
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
